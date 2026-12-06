@@ -52,7 +52,8 @@ public class BadgeState
 /// AchievementTracker
 /// The badges of Lakbay Salita and the check that awards them. The 15 badges are worked out from what the game saves (solved puzzles, words learned, phrases,
 /// favorites, the best streak and ResultsStore), so they also work offline and after progress is merged at login. Weekly Top 10 is given by
-/// the online boards (AwardOnline). The six Survival badges are ready, and stay hidden until GameFeatures.SurvivalEnabled is true.
+/// the online boards (AwardOnline). The ten Survival badges stay hidden until GameFeatures.SurvivalEnabled is true: six count every category
+/// together (runs, stages, Second Chance, the Journey), and four come from the three categories on their own.
 /// Earned badges are saved in SaveStore ("achievements.earned.v1", entries "id:tier" joined with "|"); CloudMerge keeps everything from both copies. A badge once
 /// earned is never taken away by the check. CheckAll announces new badges through TrophyOverlay; the very first check is silent, so that players who already have
 /// progress are not flooded with messages when they update the game.
@@ -128,6 +129,20 @@ public static class AchievementTracker
         return 0;
     }
 
+    /// <summary>How many of the three Survival categories the player has won at least one round in.</summary>
+    private static int CategoriesSurvived()
+    {
+        int count = 0;
+        foreach (string category in SurvivalSession.Categories)
+        {
+            if (SurvivalSession.BestOf(category).Rounds > 0)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
     private static int WordsLearned()
     {
         return PlayerDatabase.Instance != null ? PlayerDatabase.Instance.WordsLearned : 0;
@@ -169,6 +184,15 @@ public static class AchievementTracker
                 Def("open_sea", "Open Sea", "Reach round 31 in Survival", "31", Blue, BadgeGroup.Survival, once, () => SurvivalRecords.Load().BestStage >= 3 ? 1 : 0),
                 Def("second_chance", "Second Chance", "Answer a missed word correctly when it returns", "2x", Red, BadgeGroup.Survival, once, () => SurvivalRecords.Load().SecondChance ? 1 : 0),
                 Def("three_language_sailor", "Three-Language Sailor", "Finish a Journey run past Mindanao", "3L", Purple, BadgeGroup.Survival, once, () => SurvivalRecords.Load().JourneyPastMindanao ? 1 : 0),
+
+                // one badge for each Survival category, counted from the best run of that category alone, so a long Wordle run does not finish the Crossword badge
+                Def("wordle_survivor", "Wordle Survivor", "Win 3 · 10 · 20 rounds of Wordle Survival", "WS", Green, BadgeGroup.Survival, new[] { 3, 10, 20 },
+                    () => SurvivalSession.BestOf(SurvivalSession.CatWordle).Rounds),
+                Def("crossword_survivor", "Crossword Survivor", "Win 3 · 10 · 20 rounds of Crossword Survival", "CS", Blue, BadgeGroup.Survival, new[] { 3, 10, 20 },
+                    () => SurvivalSession.BestOf(SurvivalSession.CatCrossword).Rounds),
+                Def("wordsearch_survivor", "Word Search Survivor", "Win 3 · 10 · 20 rounds of Word Search Survival", "SS", Red, BadgeGroup.Survival, new[] { 3, 10, 20 },
+                    () => SurvivalSession.BestOf(SurvivalSession.CatWordSearch).Rounds),
+                Def("all_three_survivals", "Three Ways to Survive", "Win a round in all three Survival categories", "3x", Yellow, BadgeGroup.Survival, new[] { 3 }, CategoriesSurvived),
             };
             return _all;
         }

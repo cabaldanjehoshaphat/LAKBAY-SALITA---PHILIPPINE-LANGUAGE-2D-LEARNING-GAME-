@@ -11,7 +11,7 @@ using UnityEngine;
 ///  - Word Search Survival find the words before the water covers the grid (SurvivalTideRound)
 /// Language index: 0 Cebuano, 1 Ilonggo, 2 Tagalog, and Journey (-1) which moves through all three as the run goes on.
 /// Also holds the stage the player has reached (Luzon, Visayas, Mindanao, Open sea), the seconds a round is given, and the best run of each category, which the
-/// start screen shows. The six Survival badges read their progress from SurvivalRecords, not from here, and count every category together.
+/// start screen shows. Six of the Survival badges read their progress from SurvivalRecords and count every category together; the four category badges read the bests kept here.
 /// </summary>
 public static class SurvivalSession
 {
@@ -24,7 +24,7 @@ public static class SurvivalSession
     public const string CatWordSearch = "wordsearch";
     public static readonly string[] Categories = { CatWordle, CatCrossword, CatWordSearch };
 
-    /// <summary>The round at which each stage begins, fixed by the six Survival badges: Visayas at 6, Mindanao at 16, Open sea at 31.</summary>
+    /// <summary>The round at which each stage begins, fixed by the Survival stage badges: Visayas at 6, Mindanao at 16, Open sea at 31.</summary>
     public static readonly int[] StageStart = { 1, 6, 16, 31 };
     public static readonly string[] StageNames = { "Luzon", "Visayas", "Mindanao", "Open sea" };
 

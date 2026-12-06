@@ -24,6 +24,7 @@ public class SurvivalCrosswordRound : MonoBehaviour
     private static readonly Color Picked = new Color32(252, 238, 198, 255);
     private static readonly Color Current = new Color32(246, 214, 130, 255);
     private static readonly Color Done = new Color32(93, 160, 42, 255);
+    private static readonly Color GridLine = new Color32(59, 42, 26, 255);
 
     private class Square
     {
@@ -143,8 +144,13 @@ public class SurvivalCrosswordRound : MonoBehaviour
                 {
                     continue;
                 }
-                Image box = LibraryUiKit.Box(card.transform, "sq_" + row + "_" + col, Color.white, true);
-                LibraryUiKit.Place(box.rectTransform, 20 + col * Cell, 20 + row * Cell, Cell - 5, Cell - 5);
+                // a dark frame behind every square: white squares on the cream card were all but invisible, and the few pixels
+                // of frame that show around each face read as the grid lines of a crossword
+                // square, not rounded: the rounded sprite's corner radius is fixed, so at this size it turns a square into a circle
+                Image frame = LibraryUiKit.Box(card.transform, "sq_" + row + "_" + col, GridLine, false);
+                LibraryUiKit.Place(frame.rectTransform, 20 + col * Cell, 20 + row * Cell, Cell, Cell);
+                Image box = LibraryUiKit.Box(frame.transform, "face", Color.white, false);
+                LibraryUiKit.Place(box.rectTransform, 3, 3, Cell - 6, Cell - 6);
                 var sq = new Square
                 {
                     Box = box,

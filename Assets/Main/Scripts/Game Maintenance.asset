@@ -144,4 +144,7 @@ MonoBehaviour:
   handover: '6 December 2026: Survival Mode reworked into three categories (Wordle,
     Crossword, Word Search), one per run, chosen on the start screen. Fixed: a word
     under the rising water could not be selected, which made a Word Search round
-    unwinnable. Not yet in a build - the live itch.io upload predates all of it.'
+    unwinnable. The crossword squares now have a dark frame, because white squares
+    on the cream card were invisible. Four Survival badges added, one for each category
+    plus one for winning a round in all three (ten Survival badges, 25 in all). Not
+    yet in a build - the live itch.io upload predates all of it.'

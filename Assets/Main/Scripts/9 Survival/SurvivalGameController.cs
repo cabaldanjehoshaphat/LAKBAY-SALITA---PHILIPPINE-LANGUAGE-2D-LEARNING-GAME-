@@ -12,7 +12,7 @@ using UnityEngine.UI;
 ///  - Crossword Survival   handed to SurvivalCrosswordRound: a small crossword each round, on the shared clock (given longer).
 ///  - Word Search Survival handed to SurvivalTideRound: the water rises and the round keeps its own clock, so the shared one is hidden.
 /// A round won sails one round further and scores ScoreRules.SurvivalRound; a round lost costs a life, and a Wordle word that was missed comes back later in the
-/// run, which is what the "Second Chance" badge rewards. The stages Luzon, Visayas, Mindanao and the open sea begin at the rounds the six badges expect.
+/// run, which is what the "Second Chance" badge rewards. The stages Luzon, Visayas, Mindanao and the open sea begin at the rounds the stage badges expect.
 /// At the end of a run it calls SurvivalRecords.RecordRun, LeaderboardService.SubmitSurvivalRun when signed in, and AchievementTracker.CheckAll.
 /// Sounds come from Resources/Audio SFX through SoundEffects; presses on the keys and buttons on screen are already heard by SoundEffects.PlayAt, so this script
 /// never plays those twice. The screen is built by SurvivalBuilder (Tools > Survival > "Build Survival screens").
