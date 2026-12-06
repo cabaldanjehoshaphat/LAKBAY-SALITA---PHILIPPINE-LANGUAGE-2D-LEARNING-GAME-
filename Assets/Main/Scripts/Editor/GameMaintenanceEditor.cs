@@ -258,7 +258,7 @@ public class GameMaintenanceEditor : Editor
         EditorGUILayout.LabelField("Clear part of the saved progress on this computer", EditorStyles.miniBoldLabel);
         Clear("Badges", "Every earned badge is forgotten.", AchievementTracker.Reset);
         Clear("Scores and weekly points", "The score records of the three mini-games are forgotten.", ResultsStore.Reset);
-        Clear("Survival records", "Runs, best rounds, best score and the best run of each voyage are forgotten.", delegate
+        Clear("Survival records", "Runs, best rounds, best score and the best run of each category are forgotten.", delegate
         {
             SurvivalRecords.Reset();
             SurvivalSession.Reset();

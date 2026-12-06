@@ -8,8 +8,9 @@ using UnityEngine.UI;
 /// <summary>
 /// SurvivalTideRound
 /// The Rising Tide round of Bangka Survival: a 10 by 10 word search that the sea is swallowing. A countdown runs, and every time it reaches zero the water rises
-/// one row and covers the letters under it; every word the player finds pushes the water back down one row. The round is won when all the words are found and lost
-/// when the water covers the whole grid.
+/// one row and dims the letters under it; every word the player finds pushes the water back down one row. The round is won when all the words are found and lost
+/// when the water covers the whole grid. Letters under the water can still be picked - the water is the clock, not a wall - because a word can be submerged and
+/// every word has to be found to win.
 /// It builds its own screen inside the root it is given (grid on the left, the countdown, the count and the word list on the right), because the grid is the same
 /// size every time but the words are not. The puzzle comes from the Word Search data of the chosen language through WordSearchGenerator, so it uses the same words
 /// and the same generator as the Word Search game.
@@ -49,7 +50,7 @@ public class SurvivalTideRound : MonoBehaviour
     private bool running;
     private int startRow = -1, startCol = -1, nowRow = -1, nowCol = -1;
 
-    /// <summary>Builds the round and starts it. The language picks the words; the seed keeps a Daily Voyage the same for everyone.</summary>
+    /// <summary>Builds the round and starts it. The language picks the words; the seed keeps the round repeatable, so a replay of the same round deals the same grid.</summary>
     public void Begin(RectTransform root, int language, int seed, Action solved, Action drowned)
     {
         onSolved = solved;
@@ -284,10 +285,12 @@ public class SurvivalTideRound : MonoBehaviour
         float y = local.y - gridCard.rect.yMin - 20f;
         int c = Mathf.FloorToInt(x / Cell);
         int r = Size - 1 - Mathf.FloorToInt(y / Cell);   // local y grows upwards, rows grow downwards
-        if (r < 0 || r >= Size || c < 0 || c >= Size || Drowned(r))
+        if (r < 0 || r >= Size || c < 0 || c >= Size)
         {
-            return;                                  // outside, or under the water
+            return;                                  // outside the grid
         }
+        // a letter under the water can still be picked: the water is the clock, not a wall. Blocking it made a
+        // round unwinnable whenever a whole word was submerged, because every word has to be found to win.
         row = r;
         col = c;
     }
@@ -309,12 +312,7 @@ public class SurvivalTideRound : MonoBehaviour
         int sr = steps == 0 ? 0 : dr / steps, sc = steps == 0 ? 0 : dc / steps;
         for (int i = 0; i <= steps; i++)
         {
-            int r = startRow + sr * i, c = startCol + sc * i;
-            if (Drowned(r))
-            {
-                return new List<int>();              // the line runs into the water
-            }
-            list.Add(At(r, c));
+            list.Add(At(startRow + sr * i, startCol + sc * i));
         }
         return list;
     }

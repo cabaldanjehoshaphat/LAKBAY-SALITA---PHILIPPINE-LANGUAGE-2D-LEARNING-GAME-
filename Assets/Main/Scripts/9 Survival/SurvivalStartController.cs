@@ -5,12 +5,12 @@ using UnityEngine.UI;
 
 /// <summary>
 /// SurvivalStartController
-/// The start screen of Bangka Survival (scene "Survival - Start"): the player picks a language (Journey mixes all three), then presses one of the three voyage
+/// The start screen of Survival Mode (scene "Survival - Start"): the player picks a language (Journey mixes all three), then presses one of the three category
 /// cards, which stores the choice in SurvivalSession and opens "Survival - Play" straight away. There is no separate start button: the card is the start button.
-///  - Free Voyage     sail as far as you can with 3 lives and a timer; counts on the online board.
-///  - Daily Voyage    the same words for everyone today; only the first try of the day is sent to the board.
-///  - Relaxed Voyage  no timer, for learning at your own pace; kept on the device only.
-/// Each card shows the best run of that voyage from SurvivalSession.BestOf, and the Daily card says whether today's try has been used.
+///  - Wordle Survival       guess the hidden word, three tries a round
+///  - Crossword Survival    fill a small crossword against the clock
+///  - Word Search Survival  find the words before the water covers the grid
+/// Each card shows the best run of that category from SurvivalSession.BestOf.
 /// The screen is built by SurvivalBuilder (Tools > Survival > "Build Survival screens").
 /// </summary>
 public class SurvivalStartController : MonoBehaviour
@@ -20,9 +20,9 @@ public class SurvivalStartController : MonoBehaviour
     [SerializeField] private Button[] languageButtons;
     [SerializeField] private Image[] languageImages;
     [SerializeField] private TMP_Text[] languageLabels;
-    [Tooltip("Free, Daily, Relaxed - in that order. Pressing one starts that voyage at once.")]
-    [SerializeField] private Button[] voyageButtons;
-    [SerializeField] private TMP_Text[] voyageNotes;
+    [Tooltip("Wordle, Crossword, Word Search - in that order. Pressing one starts that run at once.")]
+    [SerializeField] private Button[] categoryButtons;
+    [SerializeField] private TMP_Text[] categoryNotes;
 
     private static readonly Color Cream = new Color32(253, 248, 238, 255);
     private static readonly Color Ink = new Color32(59, 42, 26, 255);
@@ -31,7 +31,6 @@ public class SurvivalStartController : MonoBehaviour
     private static readonly Color Grey = new Color32(136, 128, 118, 255);
 
     private static readonly int[] Languages = { SurvivalSession.Journey, 0, 1, 2 };
-    private static readonly string[] Voyages = { SurvivalSession.VoyageFree, SurvivalSession.VoyageDaily, SurvivalSession.VoyageRelaxed };
 
     private int language;
 
@@ -48,10 +47,10 @@ public class SurvivalStartController : MonoBehaviour
             int at = i;
             if (languageButtons[i] != null) languageButtons[i].onClick.AddListener(() => { language = at; Refresh(); });
         }
-        for (int i = 0; i < voyageButtons.Length; i++)
+        for (int i = 0; i < categoryButtons.Length; i++)
         {
             int at = i;
-            if (voyageButtons[i] != null) voyageButtons[i].onClick.AddListener(() => SetSail(at));
+            if (categoryButtons[i] != null) categoryButtons[i].onClick.AddListener(() => Play(at));
         }
         Refresh();
     }
@@ -64,31 +63,23 @@ public class SurvivalStartController : MonoBehaviour
             if (languageImages[i] != null) languageImages[i].color = on ? Purple : Cream;
             if (i < languageLabels.Length && languageLabels[i] != null) languageLabels[i].color = on ? Color.white : Ink;
         }
-        for (int i = 0; i < voyageNotes.Length && i < Voyages.Length; i++)
+        for (int i = 0; i < categoryNotes.Length && i < SurvivalSession.Categories.Length; i++)
         {
-            if (voyageNotes[i] == null)
+            if (categoryNotes[i] == null)
             {
                 continue;
             }
-            SurvivalSession.Best best = SurvivalSession.BestOf(Voyages[i]);
-            if (Voyages[i] == SurvivalSession.VoyageDaily)
-            {
-                voyageNotes[i].text = SurvivalSession.DailyPlayed ? "Today's try is used" : "1 scored try";
-                voyageNotes[i].color = SurvivalSession.DailyPlayed ? Grey : new Color32(232, 116, 28, 255);
-            }
-            else
-            {
-                voyageNotes[i].text = best.Rounds > 0 ? "Best: " + best.Rounds + (best.Rounds == 1 ? " round" : " rounds") : "Not sailed yet";
-                voyageNotes[i].color = best.Rounds > 0 ? Green : Grey;
-            }
+            SurvivalSession.Best best = SurvivalSession.BestOf(SurvivalSession.Categories[i]);
+            categoryNotes[i].text = best.Rounds > 0 ? "Best: " + best.Rounds + (best.Rounds == 1 ? " round" : " rounds") : "Not played yet";
+            categoryNotes[i].color = best.Rounds > 0 ? Green : Grey;
         }
     }
 
-    /// <summary>Pressing a voyage card keeps the language that is chosen and sails at once.</summary>
-    private void SetSail(int voyage)
+    /// <summary>Pressing a category card keeps the language that is chosen and starts that run at once.</summary>
+    private void Play(int category)
     {
         SurvivalSession.Language = Languages[Mathf.Clamp(language, 0, Languages.Length - 1)];
-        SurvivalSession.Voyage = Voyages[Mathf.Clamp(voyage, 0, Voyages.Length - 1)];
+        SurvivalSession.Category = SurvivalSession.Categories[Mathf.Clamp(category, 0, SurvivalSession.Categories.Length - 1)];
         SceneManager.LoadScene(SurvivalSession.PlayScene);
     }
 }

@@ -6,20 +6,16 @@ using UnityEngine.UI;
 
 /// <summary>
 /// SurvivalGameController
-/// Bangka Survival, the endless mode of Lakbay Salita (scene "Survival - Play"). The rounds take turns between two kinds:
-///  - Quick Wordle (odd rounds): a clue, three tries at the hidden word and, in a timed voyage, a clock.
-///  - Rising Tide (even rounds): a word search the sea is swallowing, run by SurvivalTideRound, which keeps its own clock.
-/// A round won sails the bangka one round further and scores ScoreRules.SurvivalRound; a round lost costs a life, and a Wordle word that was missed comes back later
-/// in the run, which is what the "Second Chance" badge rewards. The run ends when the three lives are gone.
-/// Stages follow the badges: Luzon rounds 1-5, Visayas 6-15, Mindanao 16-30, Open sea 31 and up.
-/// When the run ends it calls SurvivalRecords.RecordRun (the device), LeaderboardService.SubmitSurvivalRun (only for the timed voyages, and only when logged in)
-/// and AchievementTracker.CheckAll, which announces any Survival badge that was earned. The words the player missed are listed on the Voyage over card and can be
-/// starred into the Library favorites.
-/// Sounds come from Resources/Audio SFX through SoundEffects: a key tap while typing, tile_flip when a guess is sent, ws_found for a word solved and win_jingle
-/// when a new stage is reached, word_invalid for a guess that is too short, ws_wrong when the tries run out, timer_tick over the last ten seconds and time_up when
-/// the clock reaches zero. Presses on the keys and buttons on screen are already heard by SoundEffects.PlayAt, so this script never plays those twice.
-/// The screen is built by SurvivalBuilder (Tools > Survival > "Build Survival screens"); the tile grid and the review list are made here at run time because their
-/// size depends on the word. The mode stays hidden from players until GameFeatures.SurvivalEnabled is true.
+/// Survival Mode of Lakbay Salita (scene "Survival - Play"). It runs the endless round-after-round loop for whichever of the three categories the player chose on
+/// the start screen, keeps the lives, the score, the streak and the stage, and ends the run when the three lives are gone:
+///  - Wordle Survival      handled here: a clue, three tries at the hidden word, on the shared clock.
+///  - Crossword Survival   handed to SurvivalCrosswordRound: a small crossword each round, on the shared clock (given longer).
+///  - Word Search Survival handed to SurvivalTideRound: the water rises and the round keeps its own clock, so the shared one is hidden.
+/// A round won sails one round further and scores ScoreRules.SurvivalRound; a round lost costs a life, and a Wordle word that was missed comes back later in the
+/// run, which is what the "Second Chance" badge rewards. The stages Luzon, Visayas, Mindanao and the open sea begin at the rounds the six badges expect.
+/// At the end of a run it calls SurvivalRecords.RecordRun, LeaderboardService.SubmitSurvivalRun when signed in, and AchievementTracker.CheckAll.
+/// Sounds come from Resources/Audio SFX through SoundEffects; presses on the keys and buttons on screen are already heard by SoundEffects.PlayAt, so this script
+/// never plays those twice. The screen is built by SurvivalBuilder (Tools > Survival > "Build Survival screens").
 /// </summary>
 public class SurvivalGameController : MonoBehaviour
 {
@@ -37,28 +33,31 @@ public class SurvivalGameController : MonoBehaviour
     [SerializeField] private Image timerFill;
     [SerializeField] private TMP_Text timerLabel;
 
-    [Header("Round")]
+    [Header("Wordle round")]
     [SerializeField] private RectTransform wordleRoot;
     [SerializeField] private TMP_Text clueLabel;
     [SerializeField] private Button hintButton;
     [SerializeField] private TMP_Text hintLabel;
     [SerializeField] private RectTransform gridRoot;
     [SerializeField] private RectTransform keyRoot;
-    [Tooltip("Where the Rising Tide round builds its grid and panel.")]
+
+    [Header("The other two rounds")]
     [SerializeField] private RectTransform tideRoot;
-    [Tooltip("The streak card, the round kind card and the stage bar. Hidden while a Rising Tide round needs the whole width.")]
-    [SerializeField] private RectTransform sideRoot;
+    [SerializeField] private RectTransform crosswordRoot;
 
     [Header("Stage bar")]
     [SerializeField] private Image stageFill;
     [SerializeField] private RectTransform boat;
+
+    [Tooltip("The streak card, the round kind card and the stage bar. Hidden by the rounds that need the whole width.")]
+    [SerializeField] private RectTransform sideRoot;
 
     [Header("Pause")]
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private Button resumeButton;
     [SerializeField] private Button quitButton;
 
-    [Header("Voyage over")]
+    [Header("Run over")]
     [SerializeField] private GameObject resultPanel;
     [SerializeField] private TMP_Text resultStage;
     [SerializeField] private Image resultFill;
@@ -86,20 +85,22 @@ public class SurvivalGameController : MonoBehaviour
     private readonly Dictionary<char, Image> keyImages = new Dictionary<char, Image>();
     private readonly Dictionary<char, TMP_Text> keyLabels = new Dictionary<char, TMP_Text>();
 
-    private string voyage;
+    private SurvivalTideRound tide;
+    private SurvivalCrosswordRound crossword;
+
+    private string category;
     private int rounds, score, streak, longestStreak, lives, row, hintsLeft;
-    private bool secondChance, paused, over, scoredOnline;
+    private bool secondChance, paused, over;
+    private bool sharedClock;          // the Wordle and Crossword rounds use the clock in the top bar
     private float secondsLeft, roundSeconds;
     private string typed = string.Empty;
-    private int lastTick = -1;          // the last whole second the clock ticked on
-    private SurvivalTideRound tide;
-    private bool tideRound;             // true while a Rising Tide round is being played
+    private int lastTick = -1;
 
     private void Start()
     {
-        voyage = SurvivalSession.Voyage;
+        category = SurvivalSession.Category;
         lives = SurvivalSession.Lives;
-        pool = new SurvivalWordPool(SurvivalSession.Language, voyage == SurvivalSession.VoyageDaily ? SurvivalSession.DailySeed : Random.Range(1, int.MaxValue));
+        pool = new SurvivalWordPool(SurvivalSession.Language, Random.Range(1, int.MaxValue));
 
         if (pauseButton != null) pauseButton.onClick.AddListener(() => ShowPause(true));
         if (resumeButton != null) resumeButton.onClick.AddListener(() => ShowPause(false));
@@ -109,21 +110,13 @@ public class SurvivalGameController : MonoBehaviour
         if (hintButton != null) hintButton.onClick.AddListener(UseHint);
         if (pausePanel != null) pausePanel.SetActive(false);
         if (resultPanel != null) resultPanel.SetActive(false);
+
         WireKeyboard();
         StreakTracker.RecordPlay();
-        if (voyage == SurvivalSession.VoyageDaily)
-        {
-            scoredOnline = !SurvivalSession.DailyPlayed;       // only the first try of the day counts
-            SurvivalSession.MarkDailyPlayed();
-        }
-        else
-        {
-            scoredOnline = true;
-        }
         NextRound();
     }
 
-    // ---------------------------------------------------------------- keyboard
+    // ---------------------------------------------------------------- the keyboard on screen
     private void WireKeyboard()
     {
         if (keyRoot == null)
@@ -155,11 +148,11 @@ public class SurvivalGameController : MonoBehaviour
 
     private void Update()
     {
-        if (over || paused || tideRound)
+        if (over || paused)
         {
-            return;                      // the Rising Tide round keeps its own clock
+            return;
         }
-        if (SurvivalSession.Timed(voyage) && roundSeconds > 0f)
+        if (sharedClock && roundSeconds > 0f)
         {
             secondsLeft -= Time.deltaTime;
             if (secondsLeft <= 0f)
@@ -172,7 +165,7 @@ public class SurvivalGameController : MonoBehaviour
             }
             ShowTimer();
             int whole = Mathf.CeilToInt(secondsLeft);
-            if (whole <= 10 && whole != lastTick)          // one tick a second over the last ten
+            if (whole <= 10 && whole != lastTick)
             {
                 lastTick = whole;
                 SoundEffects.Play("timer_tick");
@@ -188,7 +181,7 @@ public class SurvivalGameController : MonoBehaviour
         {
             if (c == '\b')
             {
-                if (typed.Length > 0) SoundEffects.Play("key_delete");
+                SoundEffects.Play("key_delete");
                 Backspace();
             }
             else if (c == '\n' || c == '\r')
@@ -198,7 +191,7 @@ public class SurvivalGameController : MonoBehaviour
             }
             else if (char.IsLetter(c))
             {
-                if (current != null && typed.Length < current.Word.Length) SoundEffects.Play("key_tap_" + Random.Range(1, 4));
+                SoundEffects.Play("key_tap_" + Random.Range(1, 4));
                 TypeLetter(char.ToUpperInvariant(c));
             }
         }
@@ -208,84 +201,134 @@ public class SurvivalGameController : MonoBehaviour
         }
     }
 
-    // ---------------------------------------------------------------- a round
-    /// <summary>Every second round is a Rising Tide, the rest are Quick Wordle, so the two kinds take turns as the design shows.</summary>
+    // ---------------------------------------------------------------- typing goes to whichever round is running
+    private void TypeLetter(char letter)
+    {
+        if (over || paused)
+        {
+            return;
+        }
+        if (category == SurvivalSession.CatCrossword)
+        {
+            if (crossword != null) crossword.TypeLetter(letter);
+            return;
+        }
+        if (category != SurvivalSession.CatWordle || current == null || typed.Length >= current.Word.Length)
+        {
+            return;
+        }
+        typed += letter;
+        tileLabels[TileAt(row, typed.Length - 1)].text = letter.ToString();
+    }
+
+    private void Backspace()
+    {
+        if (over || paused)
+        {
+            return;
+        }
+        if (category == SurvivalSession.CatCrossword)
+        {
+            if (crossword != null) crossword.Backspace();
+            return;
+        }
+        if (category != SurvivalSession.CatWordle || typed.Length == 0)
+        {
+            return;
+        }
+        tileLabels[TileAt(row, typed.Length - 1)].text = string.Empty;
+        typed = typed.Substring(0, typed.Length - 1);
+    }
+
+    private void Submit()
+    {
+        if (over || paused)
+        {
+            return;
+        }
+        if (category == SurvivalSession.CatCrossword)
+        {
+            if (crossword != null) crossword.Submit();
+            return;
+        }
+        if (category != SurvivalSession.CatWordle || current == null)
+        {
+            return;
+        }
+        if (typed.Length != current.Word.Length)
+        {
+            SoundEffects.Play("word_invalid");
+            return;
+        }
+        SoundEffects.Play("tile_flip");
+        PaintRow();
+        if (typed == current.Word)
+        {
+            WinRound();
+            return;
+        }
+        row++;
+        typed = string.Empty;
+        if (row >= Tries)
+        {
+            SoundEffects.Play("ws_wrong");
+            FailRound();
+        }
+    }
+
+    // ---------------------------------------------------------------- starting a round
     private void NextRound()
     {
-        if ((rounds + 1) % 2 == 0 && tideRoot != null)
+        if (category == SurvivalSession.CatCrossword)
+        {
+            StartCrosswordRound();
+        }
+        else if (category == SurvivalSession.CatWordSearch)
         {
             StartTideRound();
-            return;
         }
-        StartWordleRound();
-    }
-
-    private void StartTideRound()
-    {
-        tideRound = true;
-        if (wordleRoot != null) wordleRoot.gameObject.SetActive(false);
-        if (sideRoot != null) sideRoot.gameObject.SetActive(false);
-        if (tideRoot != null) tideRoot.gameObject.SetActive(true);
-        if (timerRoot != null) timerRoot.SetActive(false);
-        current = null;
-        ShowHeader();
-
-        if (tide == null)
+        else
         {
-            tide = gameObject.AddComponent<SurvivalTideRound>();
+            StartWordleRound();
         }
-        int seed = voyage == SurvivalSession.VoyageDaily ? SurvivalSession.DailySeed + rounds : Random.Range(1, int.MaxValue);
-        tide.Begin(tideRoot, SurvivalSession.LanguageOfRound(rounds + 1), seed, TideSolved, TideDrowned);
     }
 
-    private void TideSolved()
+    /// <summary>Hides every round root, then shows the one the round needs. The keyboard is shared by the rounds that are typed into.</summary>
+    private void ShowRoot(RectTransform wanted, bool withSideCards, bool withClock)
     {
-        int stageBefore = SurvivalSession.StageOf(rounds);
-        score += ScoreRules.SurvivalRound(tide != null ? tide.DryRows : 0, streak);   // the rows still dry stand in for the seconds left
-        rounds++;
-        streak++;
-        longestStreak = Mathf.Max(longestStreak, streak);
-        SoundEffects.Play(SurvivalSession.StageOf(rounds) > stageBefore ? "win_jingle" : "ws_found", 0.85f);
-        ShowHeader();
-        NextRound();
-    }
-
-    private void TideDrowned()
-    {
-        SoundEffects.Play("time_up");
-        streak = 0;
-        lives--;
-        ShowHeader();
-        if (lives <= 0)
+        foreach (RectTransform root in new[] { wordleRoot, tideRoot, crosswordRoot })
         {
-            EndRun();
-            return;
+            if (root != null) root.gameObject.SetActive(root == wanted);
         }
-        NextRound();
+        if (keyRoot != null) keyRoot.gameObject.SetActive(category != SurvivalSession.CatWordSearch);
+        if (sideRoot != null) sideRoot.gameObject.SetActive(withSideCards);
+        if (timerRoot != null) timerRoot.SetActive(withClock);
+        sharedClock = withClock;
+        if (withClock)
+        {
+            roundSeconds = SurvivalSession.RoundSeconds(rounds, category);
+            secondsLeft = roundSeconds;
+            lastTick = -1;
+        }
+        else
+        {
+            roundSeconds = 0f;
+        }
+        if (roundTypeLabel != null) roundTypeLabel.text = SurvivalSession.RoundName(category);
     }
 
     private void StartWordleRound()
     {
-        tideRound = false;
-        if (tide != null) tide.Stop();
-        if (tideRoot != null) tideRoot.gameObject.SetActive(false);
-        if (wordleRoot != null) wordleRoot.gameObject.SetActive(true);
-        if (sideRoot != null) sideRoot.gameObject.SetActive(true);
-        if (timerRoot != null) timerRoot.SetActive(SurvivalSession.Timed(voyage));
-        if (roundTypeLabel != null) roundTypeLabel.text = "Quick Wordle";
-
         current = pool.Next();
         if (current == null)
         {
             EndRun();
             return;
         }
+        ShowRoot(wordleRoot, true, true);
         typed = string.Empty;
         row = 0;
         hintsLeft = 1;
-        lastTick = -1;
-        roundSeconds = SurvivalSession.RoundSeconds(rounds, voyage);
-        secondsLeft = roundSeconds;
 
         BuildGrid(current.Word.Length);
         foreach (KeyValuePair<char, Image> pair in keyImages)
@@ -300,6 +343,32 @@ public class SurvivalGameController : MonoBehaviour
         ShowTimer();
     }
 
+    private void StartCrosswordRound()
+    {
+        current = null;
+        ShowRoot(crosswordRoot, false, true);
+        if (crossword == null)
+        {
+            crossword = gameObject.AddComponent<SurvivalCrosswordRound>();
+        }
+        crossword.Begin(crosswordRoot, SurvivalSession.LanguageOfRound(rounds + 1), Random.Range(1, int.MaxValue), RoundWon);
+        ShowHeader();
+        ShowTimer();
+    }
+
+    private void StartTideRound()
+    {
+        current = null;
+        ShowRoot(tideRoot, false, false);
+        if (tide == null)
+        {
+            tide = gameObject.AddComponent<SurvivalTideRound>();
+        }
+        tide.Begin(tideRoot, SurvivalSession.LanguageOfRound(rounds + 1), Random.Range(1, int.MaxValue), RoundWon, FailRound);
+        ShowHeader();
+    }
+
+    // ---------------------------------------------------------------- the Wordle grid
     private void BuildGrid(int length)
     {
         tiles.Clear();
@@ -334,33 +403,13 @@ public class SurvivalGameController : MonoBehaviour
         return r * current.Word.Length + c;
     }
 
-    private void TypeLetter(char letter)
-    {
-        if (over || paused || current == null || typed.Length >= current.Word.Length)
-        {
-            return;
-        }
-        typed += letter;
-        tileLabels[TileAt(row, typed.Length - 1)].text = letter.ToString();
-    }
-
-    private void Backspace()
-    {
-        if (over || paused || typed.Length == 0)
-        {
-            return;
-        }
-        tileLabels[TileAt(row, typed.Length - 1)].text = string.Empty;
-        typed = typed.Substring(0, typed.Length - 1);
-    }
-
     private void UseHint()
     {
-        if (over || paused || current == null || hintsLeft <= 0)
+        if (over || paused || category != SurvivalSession.CatWordle || current == null || hintsLeft <= 0)
         {
             return;
         }
-        for (int c = 0; c < current.Word.Length; c++)        // the first letter the player has not typed in the right place
+        for (int c = 0; c < current.Word.Length; c++)
         {
             if (c >= typed.Length || typed[c] != current.Word[c])
             {
@@ -375,33 +424,6 @@ public class SurvivalGameController : MonoBehaviour
         hintsLeft--;
         if (hintLabel != null) hintLabel.text = "Hint · " + hintsLeft;
         if (hintButton != null) hintButton.interactable = hintsLeft > 0;
-    }
-
-    private void Submit()
-    {
-        if (over || paused || current == null)
-        {
-            return;
-        }
-        if (typed.Length != current.Word.Length)
-        {
-            SoundEffects.Play("word_invalid");      // not enough letters yet
-            return;
-        }
-        SoundEffects.Play("tile_flip");
-        PaintRow();
-        if (typed == current.Word)
-        {
-            WinRound();
-            return;
-        }
-        row++;
-        typed = string.Empty;
-        if (row >= Tries)
-        {
-            SoundEffects.Play("ws_wrong");          // the tries are gone
-            FailRound();
-        }
     }
 
     /// <summary>Colours the row that was sent: green in the right place, gold in the word but elsewhere, grey not in the word.</summary>
@@ -451,19 +473,26 @@ public class SurvivalGameController : MonoBehaviour
         if (keyLabels.ContainsKey(letter)) keyLabels[letter].color = Color.white;
     }
 
+    // ---------------------------------------------------------------- winning and losing a round
     private void WinRound()
     {
+        if (current != null && current.Missed)
+        {
+            secondChance = true;
+        }
+        RoundWon();
+    }
+
+    /// <summary>Shared by all three categories. The seconds left stand in for how comfortably the round was won.</summary>
+    private void RoundWon()
+    {
         int stageBefore = SurvivalSession.StageOf(rounds);
-        score += ScoreRules.SurvivalRound(Mathf.RoundToInt(secondsLeft), streak);
+        int comfort = sharedClock ? Mathf.RoundToInt(secondsLeft) : (tide != null ? tide.DryRows : 0);
+        score += ScoreRules.SurvivalRound(comfort, streak);
         rounds++;
         streak++;
-        // a jingle only when a new part of the country is reached, so it stays a moment and not a noise every round
-        SoundEffects.Play(SurvivalSession.StageOf(rounds) > stageBefore ? "win_jingle" : "ws_found", 0.85f);
         longestStreak = Mathf.Max(longestStreak, streak);
-        if (current.Missed)
-        {
-            secondChance = true;              // a word that was failed earlier was answered right
-        }
+        SoundEffects.Play(SurvivalSession.StageOf(rounds) > stageBefore ? "win_jingle" : "ws_found", 0.85f);
         ShowHeader();
         NextRound();
     }
@@ -472,11 +501,11 @@ public class SurvivalGameController : MonoBehaviour
     {
         streak = 0;
         lives--;
-        if (!missed.Contains(current))
+        if (current != null && !missed.Contains(current))
         {
             missed.Add(current);
+            pool.PutBack(current);
         }
-        pool.PutBack(current);
         ShowHeader();
         if (lives <= 0)
         {
@@ -491,12 +520,11 @@ public class SurvivalGameController : MonoBehaviour
     {
         int stage = SurvivalSession.StageOf(rounds + 1);
         if (languageLabel != null) languageLabel.text = SurvivalSession.LanguageName(current != null ? current.Language : SurvivalSession.Language);
-        // during a Rising Tide round the side cards are hidden, so the round chip carries the kind instead of the stage
         if (roundLabel != null)
         {
-            roundLabel.text = tideRound
-                ? "Rising Tide · Round " + (rounds + 1)
-                : "Round " + (rounds + 1) + " · " + SurvivalSession.StageName(stage);
+            roundLabel.text = sideRoot != null && sideRoot.gameObject.activeSelf
+                ? "Round " + (rounds + 1) + " · " + SurvivalSession.StageName(stage)
+                : SurvivalSession.RoundName(category) + " · Round " + (rounds + 1);
         }
         if (scoreLabel != null) scoreLabel.text = "Score " + score.ToString("N0");
         if (streakLabel != null) streakLabel.text = streak.ToString();
@@ -514,7 +542,7 @@ public class SurvivalGameController : MonoBehaviour
 
     private void ShowTimer()
     {
-        if (!SurvivalSession.Timed(voyage) || timerLabel == null)
+        if (!sharedClock || timerLabel == null)
         {
             return;
         }
@@ -537,7 +565,7 @@ public class SurvivalGameController : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(show);
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            SoundEffects.Play(show ? "ui_open" : "ui_close");   // the buttons are already heard by SoundEffects.PlayAt
+            SoundEffects.Play(show ? "ui_open" : "ui_close");
         }
     }
 
@@ -551,6 +579,7 @@ public class SurvivalGameController : MonoBehaviour
     {
         over = true;
         if (tide != null) tide.Stop();
+        if (crossword != null) crossword.Stop();
         int stage = SurvivalSession.StageOf(rounds);
         var run = new SurvivalRun
         {
@@ -564,11 +593,11 @@ public class SurvivalGameController : MonoBehaviour
 
         SurvivalRecords.Data before = SurvivalRecords.Load();
         SurvivalRecords.RecordRun(run);
-        SurvivalSession.RecordBest(voyage, rounds, score);
+        SurvivalSession.RecordBest(category, rounds, score);
 
-        if (scoredOnline && SurvivalSession.CountsOnline(voyage) && CloudSave.SignedIn)
+        if (CloudSave.SignedIn)
         {
-            LeaderboardService.SubmitSurvivalRun(voyage, SurvivalSession.Language, run, delegate (LeaderboardService.BoardState state)
+            LeaderboardService.SubmitSurvivalRun(SurvivalSession.OnlineMode, SurvivalSession.Language, run, delegate (LeaderboardService.BoardState state)
             {
                 if (state != LeaderboardService.BoardState.Ok)
                 {
@@ -587,9 +616,10 @@ public class SurvivalGameController : MonoBehaviour
             Leave();
             return;
         }
+        if (sideRoot != null) sideRoot.gameObject.SetActive(true);
         resultPanel.SetActive(true);
         SoundEffects.Play("ui_open");
-        if (resultStage != null) resultStage.text = run.Rounds == 0 ? "The voyage ended at the shore" : "You reached " + Article(run.Stage);
+        if (resultStage != null) resultStage.text = run.Rounds == 0 ? "The run ended at the shore" : "You reached " + Article(run.Stage);
         if (resultFill != null) resultFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(run.Rounds / 30f), 1f);
         if (resultRounds != null) resultRounds.text = run.Rounds.ToString("N0");
         if (resultScore != null) resultScore.text = run.Score.ToString("N0");
@@ -604,7 +634,7 @@ public class SurvivalGameController : MonoBehaviour
         return stage == 1 ? "the Visayas" : SurvivalSession.StageName(stage);
     }
 
-    /// <summary>The words the player missed, with their meaning and a star that keeps them in the Library favorites.</summary>
+    /// <summary>The Wordle words the player missed, with their meaning and a star that keeps them in the Library favorites.</summary>
     private void BuildReview()
     {
         if (wordsRoot == null)

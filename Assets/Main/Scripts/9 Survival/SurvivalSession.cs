@@ -4,13 +4,14 @@ using UnityEngine;
 
 /// <summary>
 /// SurvivalSession
-/// Static hand-over for Bangka Survival, the endless mode: which language and which voyage the player chose on the start screen, read by the play scene.
-/// Language index: 0 Cebuano, 1 Ilonggo, 2 Tagalog, and Journey (-1) which mixes all three. Voyages:
-///  - "free"    Sail as far as you can with 3 lives and a timer. Counts on the online board.
-///  - "daily"   The same words for everyone today (the day decides the order). Only the first try of the day is sent to the board.
-///  - "relaxed" No timer, for learning at your own pace. Kept on the device only, never sent to the board, because it cannot be compared with a timed run.
-/// Also holds the stage the player has sailed to (Luzon, Visayas, Mindanao, Open sea), the seconds a round is given, and the best run of each voyage,
-/// which the start screen shows. The six Survival badges read their progress from SurvivalRecords, not from here.
+/// Static hand-over for Survival Mode, the endless mode: which of the three categories and which language the player chose on the start screen, read by the play scene.
+/// The three categories each play one game, round after round, until the three lives are gone:
+///  - Wordle Survival      guess the hidden word from a clue, three tries a round (SurvivalGameController)
+///  - Crossword Survival   fill a small crossword of about five words against the clock (SurvivalCrosswordRound)
+///  - Word Search Survival find the words before the water covers the grid (SurvivalTideRound)
+/// Language index: 0 Cebuano, 1 Ilonggo, 2 Tagalog, and Journey (-1) which moves through all three as the run goes on.
+/// Also holds the stage the player has reached (Luzon, Visayas, Mindanao, Open sea), the seconds a round is given, and the best run of each category, which the
+/// start screen shows. The six Survival badges read their progress from SurvivalRecords, not from here, and count every category together.
 /// </summary>
 public static class SurvivalSession
 {
@@ -18,40 +19,46 @@ public static class SurvivalSession
     public const string PlayScene = "Survival - Play";
     public const int Journey = -1;
 
-    public const string VoyageFree = "free";
-    public const string VoyageDaily = "daily";
-    public const string VoyageRelaxed = "relaxed";
+    public const string CatWordle = "wordle";
+    public const string CatCrossword = "crossword";
+    public const string CatWordSearch = "wordsearch";
+    public static readonly string[] Categories = { CatWordle, CatCrossword, CatWordSearch };
 
-    /// <summary>The round at which each stage begins, from the badges: Visayas at 6, Mindanao at 16, Open sea at 31.</summary>
+    /// <summary>The round at which each stage begins, fixed by the six Survival badges: Visayas at 6, Mindanao at 16, Open sea at 31.</summary>
     public static readonly int[] StageStart = { 1, 6, 16, 31 };
     public static readonly string[] StageNames = { "Luzon", "Visayas", "Mindanao", "Open sea" };
 
-    private const string BestKey = "survival.best.";        // + voyage, holds "rounds,score"
-    private const string DailyKey = "survival.daily.day";   // the last day the Daily Voyage was played, yyyy-MM-dd
+    private const string BestKey = "survival.best.";        // + category, holds "rounds,score"
 
+    public static string Category = CatWordle;
     public static int Language = Journey;
-    public static string Voyage = VoyageFree;
     public static string ReturnScene = "3 Language_Selection_Menu";
 
-    /// <summary>3 lives in every voyage; the Relaxed one simply never runs out of time.</summary>
+    /// <summary>Three lives in every category.</summary>
     public const int Lives = 3;
 
-    public static bool Timed(string voyage)
+    public static string CategoryName(string category)
     {
-        return voyage != VoyageRelaxed;
+        if (category == CatCrossword) return "Crossword Survival";
+        if (category == CatWordSearch) return "Word Search Survival";
+        return "Wordle Survival";
     }
 
-    /// <summary>Only a timed voyage may be compared with other players, so only those are sent to the online board.</summary>
-    public static bool CountsOnline(string voyage)
+    /// <summary>The short name shown on the round chip while playing.</summary>
+    public static string RoundName(string category)
     {
-        return voyage == VoyageFree || voyage == VoyageDaily;
+        if (category == CatCrossword) return "Crossword";
+        if (category == CatWordSearch) return "Word Search";
+        return "Quick Wordle";
     }
 
-    public static string VoyageName(string voyage)
+    /// <summary>
+    /// Every run is timed and goes to the online board. The database function only accepts "free" or "daily", so each run is sent as "free"; the category is kept
+    /// on the device. One board therefore covers all three categories until the database learns about them.
+    /// </summary>
+    public static string OnlineMode
     {
-        if (voyage == VoyageDaily) return "Daily Voyage";
-        if (voyage == VoyageRelaxed) return "Relaxed Voyage";
-        return "Free Voyage";
+        get { return "free"; }
     }
 
     /// <summary>0 Luzon (rounds 1-5), 1 Visayas (6-15), 2 Mindanao (16-30), 3 Open sea (31 and up). Pass the number of rounds finished.</summary>
@@ -72,23 +79,21 @@ public static class SurvivalSession
         return StageNames[Mathf.Clamp(stage, 0, StageNames.Length - 1)];
     }
 
-    /// <summary>How long one round lasts. The sea gets rougher the further the bangka sails; the Relaxed voyage has no clock at all.</summary>
-    public static int RoundSeconds(int roundsFinished, string voyage)
+    /// <summary>How long one round lasts. It gets shorter the further the player sails, and a crossword round is given longer because it has several words.</summary>
+    public static int RoundSeconds(int roundsFinished, string category)
     {
-        if (!Timed(voyage))
-        {
-            return 0;
-        }
+        int seconds;
         switch (StageOf(roundsFinished + 1))
         {
-            case 0: return 40;
-            case 1: return 34;
-            case 2: return 28;
-            default: return 22;
+            case 0: seconds = 40; break;
+            case 1: seconds = 34; break;
+            case 2: seconds = 28; break;
+            default: seconds = 22; break;
         }
+        return category == CatCrossword ? seconds + 30 : seconds;
     }
 
-    /// <summary>The language of the next round. A Journey run moves through Cebuano, Ilonggo and Tagalog as the bangka sails south.</summary>
+    /// <summary>The language of the next round. A Journey run moves through Cebuano, Ilonggo and Tagalog as the run goes on.</summary>
     public static int LanguageOfRound(int roundNumber)
     {
         if (Language != Journey)
@@ -104,17 +109,17 @@ public static class SurvivalSession
         return WordleData.LanguageNames[Mathf.Clamp(language, 0, WordleData.LanguageNames.Length - 1)];
     }
 
-    // ---------------------------------------------------------------- the best run of each voyage, shown on the start screen
+    // ---------------------------------------------------------------- the best run of each category, shown on the start screen
     public class Best
     {
         public int Rounds;
         public int Score;
     }
 
-    public static Best BestOf(string voyage)
+    public static Best BestOf(string category)
     {
         var best = new Best();
-        string[] parts = SaveStore.GetString(BestKey + voyage, string.Empty).Split(',');
+        string[] parts = SaveStore.GetString(BestKey + category, string.Empty).Split(',');
         if (parts.Length >= 2)
         {
             int.TryParse(parts[0], out best.Rounds);
@@ -124,52 +129,21 @@ public static class SurvivalSession
     }
 
     /// <summary>Keeps the better of the two, so a short run never wipes a long one.</summary>
-    public static void RecordBest(string voyage, int rounds, int score)
+    public static void RecordBest(string category, int rounds, int score)
     {
-        Best best = BestOf(voyage);
-        SaveStore.SetString(BestKey + voyage, Mathf.Max(best.Rounds, rounds) + "," + Mathf.Max(best.Score, score));
+        Best best = BestOf(category);
+        SaveStore.SetString(BestKey + category, Mathf.Max(best.Rounds, rounds) + "," + Mathf.Max(best.Score, score));
         SaveStore.Save();
     }
 
-    public static string Today
-    {
-        get { return DateTime.Now.ToString("yyyy-MM-dd"); }
-    }
-
-    /// <summary>True once the Daily Voyage has been played today. The player may sail it again, but only the first try is sent to the board.</summary>
-    public static bool DailyPlayed
-    {
-        get { return SaveStore.GetString(DailyKey, string.Empty) == Today; }
-    }
-
-    public static void MarkDailyPlayed()
-    {
-        SaveStore.SetString(DailyKey, Today);
-        SaveStore.Save();
-    }
-
-    /// <summary>The seed of a Daily Voyage, so that everyone gets the same words on the same day.</summary>
-    public static int DailySeed
-    {
-        get
-        {
-            int seed = 0;
-            foreach (char c in Today)
-            {
-                seed = seed * 31 + c;
-            }
-            return seed == 0 ? 1 : Mathf.Abs(seed);
-        }
-    }
-
-    /// <summary>Forgets the best runs and the day of the Daily Voyage (used when the profile is reset).</summary>
+    /// <summary>Forgets the best run of every category (used when the profile is reset).</summary>
     public static void Reset()
     {
-        foreach (string voyage in new[] { VoyageFree, VoyageDaily, VoyageRelaxed })
+        foreach (string category in Categories)
         {
-            SaveStore.DeleteKey(BestKey + voyage);
+            SaveStore.DeleteKey(BestKey + category);
         }
-        SaveStore.DeleteKey(DailyKey);
+        SaveStore.DeleteKey("survival.daily.day");      // left over from the voyages this replaced
         SaveStore.Save();
     }
 }
@@ -177,8 +151,7 @@ public static class SurvivalSession
 /// <summary>
 /// SurvivalWordPool
 /// The words a Survival run draws from: every Wordle level of the chosen language, or of all three for a Journey run, shuffled once at the start of the run.
-/// A word that the player misses is put back near the end of the queue, which is what the "Second Chance" badge rewards. The Daily Voyage shuffles with the
-/// seed of the day (SurvivalSession.DailySeed), so every player gets the same order on the same day.
+/// A word that the player misses is put back near the end of the queue, which is what the "Second Chance" badge rewards.
 /// </summary>
 public class SurvivalWordPool
 {

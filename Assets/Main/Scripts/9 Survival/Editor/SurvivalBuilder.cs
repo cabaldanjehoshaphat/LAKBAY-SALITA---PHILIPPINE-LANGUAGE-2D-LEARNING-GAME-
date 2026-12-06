@@ -9,7 +9,7 @@ using static LearnSceneBuilder;
 /// <summary>
 /// SurvivalBuilder
 /// Editor tool that builds the two screens of Bangka Survival. Menu: Tools > Survival > "Build Survival screens". It makes
-///  - "Survival - Start" (Assets/Main/Scenes/9 Survival): back arrow, title, the four language chips, the three voyage cards with their best run, the stage map
+///  - "Survival - Start" (Assets/Main/Scenes/9 Survival): back arrow, title, the four language chips, the three category cards with their best run, the stage map
 ///    panel and the Set sail button, driven by SurvivalStartController,
 ///  - "Survival - Play": the top bar (pause, language, round and stage, timer, lives, score), the clue card with the hint button, the tile grid root, the stage bar
 ///    with the bangka, the on-screen keyboard, the pause window and the Voyage over card, driven by SurvivalGameController,
@@ -145,7 +145,7 @@ public static class SurvivalBuilder
 
         // ---- the stages, on the left where the map sits in the design
         Image map = Card(ui, "stage_card", 160, 230, 620, 690, new Color(1f, 1f, 1f, 0.55f));
-        Lab(map.transform, "The voyage", 38, Ink, true, TextAlignmentOptions.MidlineLeft, 40, 24, 540, 60);
+        Lab(map.transform, "How far you get", 38, Ink, true, TextAlignmentOptions.MidlineLeft, 40, 24, 540, 60);
         string[] stages = { "Luzon", "Visayas", "Mindanao", "Open sea" };
         string[] ranges = { "Rounds 1 – 5", "Rounds 6 – 15", "Rounds 16 – 30", "Round 31 and on" };
         Color[] colors = { new Color32(58, 110, 196, 255), new Color32(226, 170, 44, 255), new Color32(196, 62, 48, 255), new Color32(26, 148, 128, 255) };
@@ -179,37 +179,27 @@ public static class SurvivalBuilder
             x += langWidths[i] + 12;
         }
 
-        // ---- the three voyages
-        string[] names = { "Free Voyage", "Daily Voyage", "Relaxed Voyage" };
-        string[] notes = { "Sail as far as you can with 3 lives", "Same words for everyone today", "No timer, for learning at your own pace" };
-        Color[] markColors = { Green, Orange, Teal };
-        // the font has no arrow or star glyph, so the first two marks use the sprites the game already ships
-        Sprite[] markSprites = { Spr("main_menu_play_triangle.png"), LibraryUiKit.Star, null };
-        var voyageButtons = new List<Button>();
-        var voyageNotes = new List<TMP_Text>();
+        // ---- the three categories
+        string[] names = { "Wordle Survival", "Crossword Survival", "Word Search Survival" };
+        string[] notes = { "Guess the hidden word, three tries a round", "Fill a small crossword against the clock", "Find the words before the water rises" };
+        string[] marks = { "W", "C", "S" };
+        Color[] markColors = { Green, new Color32(58, 110, 196, 255), Orange };
+        var categoryCards = new List<Button>();
+        var categoryCardNotes = new List<TMP_Text>();
         for (int i = 0; i < names.Length; i++)
         {
             float y = 336 + i * 190;                      // the cards take the room the Set sail button used to need
-            Image card = Card(ui, "voyage_" + i, 860, y, 980, 166, Cream);
+            Image card = Card(ui, "category_" + i, 860, y, 980, 166, Cream);
             Image mark = LibraryUiKit.Box(card.transform, "mark", markColors[i], true);
             LibraryUiKit.Place(mark.rectTransform, 34, 41, 84, 84);
-            if (markSprites[i] != null)
-            {
-                Image glyph = LibraryUiKit.Icon(mark.transform, "glyph", markSprites[i], Color.white);
-                glyph.preserveAspect = true;
-                LibraryUiKit.Place(glyph.rectTransform, 24, 20, 44, 44);
-            }
-            else
-            {
-                Lab(mark.transform, "~", 48, Color.white, true, TextAlignmentOptions.Center, 0, -6, 84, 84);
-            }
+            Lab(mark.transform, marks[i], 48, Color.white, true, TextAlignmentOptions.Center, 0, 0, 84, 84);
             Lab(card.transform, names[i], 42, Ink, true, TextAlignmentOptions.MidlineLeft, 146, 32, 560, 56);
             Lab(card.transform, notes[i], 28, InkSoft, false, TextAlignmentOptions.MidlineLeft, 146, 88, 620, 44);
             TextMeshProUGUI note = Lab(card.transform, string.Empty, 30, Green, true, TextAlignmentOptions.MidlineRight, 660, 59, 290, 48);
-            voyageButtons.Add(MakeButton(card));
-            voyageNotes.Add(note);
+            categoryCards.Add(MakeButton(card));
+            categoryCardNotes.Add(note);
         }
-        Lab(ui, "Pick a language, then press a voyage to sail.", 28, InkSoft, false, TextAlignmentOptions.MidlineLeft, 860, 900, 980, 44);
+        Lab(ui, "Pick a language, then press a game to start.", 28, InkSoft, false, TextAlignmentOptions.MidlineLeft, 860, 900, 980, 44);
 
         RectTransform controllerRect = LibraryUiKit.NewRect("SurvivalStartController", canvas);
         LibraryUiKit.Fill(controllerRect);
@@ -219,8 +209,8 @@ public static class SurvivalBuilder
         SetArray(so, "languageButtons", langButtons);
         SetArray(so, "languageImages", langImages);
         SetArray(so, "languageLabels", langLabels);
-        SetArray(so, "voyageButtons", voyageButtons);
-        SetArray(so, "voyageNotes", voyageNotes);
+        SetArray(so, "categoryButtons", categoryCards);
+        SetArray(so, "categoryNotes", categoryCardNotes);
         so.ApplyModifiedPropertiesWithoutUndo();
 
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), StartPath);
@@ -245,6 +235,9 @@ public static class SurvivalBuilder
         TextMeshProUGUI languageLabel, roundLabel, scoreLabel;
         Pill(ui, "language_chip", "Cebuano", 196, 46, 236, 92, Cream, Ink, 34, false, out languageLabel);
         Pill(ui, "round_chip", "Round 1 · Luzon", 452, 46, 430, 92, Cream, Ink, 36, true, out roundLabel);
+        roundLabel.enableAutoSizing = true;          // "Word Search · Round 1" is longer than "Round 1 · Luzon"
+        roundLabel.fontSizeMin = 25;
+        roundLabel.fontSizeMax = 36;
         Pill(ui, "score_chip", "Score 0", 1560, 46, 316, 92, Cream, Ink, 36, true, out scoreLabel);
 
         Image timerCard = Card(ui, "timer_chip", 902, 46, 330, 92, Cream);
@@ -269,6 +262,8 @@ public static class SurvivalBuilder
         LibraryUiKit.Fill(wordleRoot);
         RectTransform tideRoot = LibraryUiKit.NewRect("tide_root", ui);
         LibraryUiKit.Fill(tideRoot);
+        RectTransform crosswordRoot = LibraryUiKit.NewRect("crossword_root", ui);
+        LibraryUiKit.Fill(crosswordRoot);
 
         // ---- clue card and the hint
         Image clueCard = Card(wordleRoot, "clue_card", 380, 168, 1160, 118, Cream);
@@ -313,7 +308,8 @@ public static class SurvivalBuilder
         }
 
         // ---- the on-screen keyboard
-        RectTransform keyRoot = LibraryUiKit.NewRect("key_root", wordleRoot);
+        // the keyboard is shared: the Wordle and the Crossword rounds both type on it, so it is not inside wordle_root
+        RectTransform keyRoot = LibraryUiKit.NewRect("key_root", ui);
         LibraryUiKit.Place(keyRoot, 420, 760, 1080, 300);
         string[] rows = { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" };
         const float keyW = 94f, keyH = 86f, keyGap = 8f;
@@ -414,6 +410,7 @@ public static class SurvivalBuilder
         SetRef(so, "gridRoot", gridRoot);
         SetRef(so, "keyRoot", keyRoot);
         SetRef(so, "tideRoot", tideRoot);
+        SetRef(so, "crosswordRoot", crosswordRoot);
         SetRef(so, "sideRoot", sideRoot);
         SetRef(so, "stageFill", stageFill);
         SetRef(so, "boat", boat);

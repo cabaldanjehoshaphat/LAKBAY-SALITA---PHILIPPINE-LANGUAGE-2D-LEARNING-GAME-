@@ -68,13 +68,13 @@ MonoBehaviour:
       types built.
     where: Scenes/9 Survival
     updated: 2026-11-28
-  - name: Rising Tide round
+  - name: 'Survival: three categories'
     kind: 0
     status: 0
-    note: Built 28 November 2026. Every second round of a run is a Rising Tide word
-      search.
-    where: Scripts/9 Survival/SurvivalTideRound.cs
-    updated: 2026-11-28
+    note: Wordle, Crossword and Word Search each have their own endless run. Reworked
+      6 December 2026.
+    where: Scripts/9 Survival
+    updated: 2026-12-06
   - name: My class boards
     kind: 0
     status: 3
@@ -141,6 +141,7 @@ MonoBehaviour:
     note: Build 24 has the leaderboards but has not been run.
     where: Appendix I of the paper
     updated: 2026-11-28
-  handover: '28 November 2026: Survival Mode is complete and switched on - Quick
-    Wordle and Rising Tide rounds take turns, the three voyages work, and the sounds
-    are wired. Not yet in a build: Build 24 predates all of it.'
+  handover: '6 December 2026: Survival Mode reworked into three categories (Wordle,
+    Crossword, Word Search), one per run, chosen on the start screen. Fixed: a word
+    under the rising water could not be selected, which made a Word Search round
+    unwinnable. Not yet in a build - the live itch.io upload predates all of it.'

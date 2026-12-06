@@ -7,8 +7,8 @@ using UnityEngine.UI;
 /// SurvivalEntry
 /// The Bangka Survival card on the games hub (scene "3 Language_Selection_Menu"). It is the only way into the mode, and it is also the gate:
 /// while GameFeatures.SurvivalEnabled is false the card hides itself in Awake, so switching the mode off removes the way in as well as the
-/// Survival tab, the My records card and the six badges. The card shows the best Free Voyage so far and opens "Survival - Start" when pressed,
-/// remembering the hub as the screen to come back to.
+/// Survival tab, the My records card and the six badges. The card shows the furthest run of the three categories (Wordle, Crossword, Word
+/// Search) and opens "Survival - Start" when pressed, remembering the hub as the screen to come back to.
 /// Built by SurvivalBuilder (Tools > Survival > "Build Survival screens").
 /// </summary>
 public class SurvivalEntry : MonoBehaviour
@@ -34,8 +34,12 @@ public class SurvivalEntry : MonoBehaviour
         }
         if (bestLabel != null)
         {
-            SurvivalSession.Best best = SurvivalSession.BestOf(SurvivalSession.VoyageFree);
-            bestLabel.text = best.Rounds > 0 ? "Best: " + best.Rounds + (best.Rounds == 1 ? " round" : " rounds") : "Not sailed yet";
+            int rounds = 0;
+            foreach (string category in SurvivalSession.Categories)
+            {
+                rounds = Mathf.Max(rounds, SurvivalSession.BestOf(category).Rounds);     // the best of the three categories
+            }
+            bestLabel.text = rounds > 0 ? "Best: " + rounds + (rounds == 1 ? " round" : " rounds") : "Not played yet";
         }
     }
 
