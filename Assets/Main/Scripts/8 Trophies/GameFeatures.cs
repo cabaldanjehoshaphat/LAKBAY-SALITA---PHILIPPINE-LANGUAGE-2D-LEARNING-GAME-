@@ -7,5 +7,5 @@
 /// </summary>
 public static class GameFeatures
 {
-    public static bool SurvivalEnabled = false;
+    public static bool SurvivalEnabled = true;
 }

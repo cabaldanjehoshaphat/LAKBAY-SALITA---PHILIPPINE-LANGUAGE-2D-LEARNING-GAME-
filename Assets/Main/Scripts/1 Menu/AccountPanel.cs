@@ -186,7 +186,7 @@ public class AccountPanel : MonoBehaviour
         {
             return;
         }
-        Ask("Delete online data?", "This deletes your progress stored online for this Gmail account, logs you out and clears this device. It can not be undone.", Bad, DeleteOnline);
+        Ask("Delete online data?", "This deletes your online progress, scores and leaderboard entry, logs you out and clears this device. It can not be undone.", Bad, DeleteOnline);
     }
 
     private void DeleteOnline()

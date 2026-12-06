@@ -1,0 +1,146 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78a483054ab99f145afa8be4e272312b, type: 3}
+  m_Name: Game Maintenance
+  m_EditorClassIdentifier: 
+  register:
+  - name: Wordle
+    kind: 0
+    status: 0
+    note: Clue, three tries, hints.
+    where: Scenes/2 Wordle
+    updated: 2026-11-28
+  - name: Crossword
+    kind: 0
+    status: 0
+    note: No timer; hint, check and reveal.
+    where: Scenes/3 Crossword
+    updated: 2026-11-28
+  - name: Word Search
+    kind: 0
+    status: 0
+    note: 10 by 10 grid, Meaning mode.
+    where: Scenes/4 Word Search
+    updated: 2026-11-28
+  - name: Phrasebook
+    kind: 0
+    status: 0
+    note: Phrase cards and the Sentence builder.
+    where: Scenes/7 Phrasebook
+    updated: 2026-11-28
+  - name: Library dictionary
+    kind: 0
+    status: 0
+    note: About 63,000 words with favorites.
+    where: Scenes/1 Menu/4 Library_menu
+    updated: 2026-11-28
+  - name: Gmail login and online progress
+    kind: 0
+    status: 0
+    note: Google sign-in through Supabase. No password is handled.
+    where: Scripts/Core/Cloud/CloudSave.cs
+    updated: 2026-11-28
+  - name: Leaderboards
+    kind: 0
+    status: 0
+    note: Weekly and all-time; guests may look but not join.
+    where: Scripts/8 Trophies/LeaderboardService.cs
+    updated: 2026-11-28
+  - name: Achievements (15 badges)
+    kind: 0
+    status: 0
+    note: 21 once Survival is switched on.
+    where: Scripts/8 Trophies/AchievementTracker.cs
+    updated: 2026-11-28
+  - name: Bangka Survival
+    kind: 0
+    status: 0
+    note: Switched on. Entry is the Survival Mode card on the games hub. Both round
+      types built.
+    where: Scenes/9 Survival
+    updated: 2026-11-28
+  - name: Rising Tide round
+    kind: 0
+    status: 0
+    note: Built 28 November 2026. Every second round of a run is a Rising Tide word
+      search.
+    where: Scripts/9 Survival/SurvivalTideRound.cs
+    updated: 2026-11-28
+  - name: My class boards
+    kind: 0
+    status: 3
+    note: Taken out of the game. The database tables are still there but unused.
+    where: Leaderboard_Setup.sql
+    updated: 2026-11-28
+  - name: Wordle levels
+    kind: 1
+    status: 0
+    note: 3 languages, 7 topics, 6 levels each. Still needs a native-speaker review.
+    where: Data/Wordle/Levels
+    updated: 2026-11-28
+  - name: Phrasebook phrases
+    kind: 1
+    status: 0
+    note: 83 phrases with a word-by-word gloss.
+    where: Data/Phrasebook
+    updated: 2026-11-28
+  - name: Dictionaries
+    kind: 1
+    status: 0
+    note: Cebuano, Hiligaynon and Tagalog.
+    where: Data/Language Dictionary
+    updated: 2026-11-28
+  - name: Supabase tables and functions
+    kind: 3
+    status: 0
+    note: Run on the live database on 9 November 2026.
+    where: Documentation/Supabase/Leaderboard_Setup.sql
+    updated: 2026-11-28
+  - name: survival_runs table
+    kind: 3
+    status: 0
+    note: Ready; submit_survival_run takes free or daily only.
+    where: Leaderboard_Setup.sql
+    updated: 2026-11-28
+  - name: Build 24 (Windows and WebGL)
+    kind: 4
+    status: 1
+    note: Made 9 November 2026 from 907a4f4. Not launched, not uploaded to itch.io.
+    where: BUild Project/Lakbay Salita - 24
+    updated: 2026-11-28
+  - name: LA-01 leaderboard consent
+    kind: 5
+    status: 1
+    note: Names and avatars are published with no way to refuse.
+    where: LeaderboardService.SubmitAll
+    updated: 2026-11-28
+  - name: LA-02 week starts at a different hour
+    kind: 5
+    status: 1
+    note: The game uses the computer clock, the server uses Philippine time.
+    where: ResultsStore / SQL
+    updated: 2026-11-28
+  - name: LA-03 badge count refreshes late
+    kind: 5
+    status: 1
+    note: The Profile count only changes when the screen is opened again.
+    where: BadgeRankCard
+    updated: 2026-11-28
+  - name: TC-N10 builds not tested
+    kind: 5
+    status: 1
+    note: Build 24 has the leaderboards but has not been run.
+    where: Appendix I of the paper
+    updated: 2026-11-28
+  handover: '28 November 2026: Survival Mode is complete and switched on - Quick
+    Wordle and Rising Tide rounds take turns, the three voyages work, and the sounds
+    are wired. Not yet in a build: Build 24 predates all of it.'

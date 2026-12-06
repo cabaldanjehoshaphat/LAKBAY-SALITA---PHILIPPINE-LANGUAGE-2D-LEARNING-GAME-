@@ -108,7 +108,12 @@ public static class AccountPanelBuilder
         googleLabel.fontSizeMin = 26f;
         googleLabel.fontSizeMax = 38f;
         Button google = MakeButton(gOuter);
-        Lab(outGroup, "Only your Gmail address is saved with your progress.", 26, InkSoft, false, TextAlignmentOptions.Center, 60, 160, 680, 80).enableWordWrapping = true;
+        // what is kept online and what other players see (keep it in line with the privacy notice, Appendix F of the capstone paper)
+        TextMeshProUGUI privacyNote = Lab(outGroup, "Your Gmail address and progress are saved. Only your name, avatar and scores show on the leaderboard.", 26, InkSoft, false, TextAlignmentOptions.Center, 60, 160, 680, 80);
+        privacyNote.enableWordWrapping = true;
+        privacyNote.enableAutoSizing = true;
+        privacyNote.fontSizeMin = 20f;
+        privacyNote.fontSizeMax = 26f;
 
         // logged in: who, and ONE button
         RectTransform inGroup = LibraryUiKit.NewRect("signed_in", win.transform);

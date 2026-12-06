@@ -13,6 +13,7 @@ using UnityEngine.UI;
 ///  - the pause button and the settings gear: ui_open; Resume, Done and close buttons: ui_close
 ///  - Hint buttons: hint
 ///  - Wordle keypad: key_tap_1/2/3 (random) for letters, key_delete for Backspace, key_enter for Enter
+///  - a keyboard built from code, whose keys are named "key_a" to "key_z", "key_enter" and "key_back" (Survival), gets the same three sounds
 ///  - the Sound effects switch in the settings window plays toggle_on itself when it turns the effects back on
 ///  - every other button, including buttons the games create while they run (tiles, list rows, Library items): ui_click
 /// Because it looks at the screen and not at each button, new buttons get their sound without any setup. SoundEffects.Play("clip name") plays
@@ -136,6 +137,13 @@ public class SoundEffects : MonoBehaviour
             return "key_tap_" + Random.Range(1, 4);
         }
         string name = selectable.gameObject.name.ToLowerInvariant();
+        // keyboards built from code name their keys "key_a" ... "key_z", "key_enter", "key_back" (Survival)
+        if (name.StartsWith("key_"))
+        {
+            if (name == "key_back") return "key_delete";
+            if (name == "key_enter") return "key_enter";
+            return "key_tap_" + Random.Range(1, 4);
+        }
         if (name.Contains("back") || name.Contains("topics") || name.Contains("cancel")) return "ui_back";
         if (name.Contains("pause") || name.Contains("settings")) return "ui_open";
         if (name.Contains("resume") || name.Contains("close") || name.Contains("done")) return "ui_close";

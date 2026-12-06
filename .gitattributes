@@ -1,0 +1,36 @@
+# Lakbay Salita - how Git must treat the files of this project.
+#
+# This repository is cloned on Windows machines with core.autocrlf = true, which rewrites
+# line endings in every file Git believes is text. Git decides that by looking for NUL bytes
+# near the start of a file, and some files have none there even though they are binary: the
+# guide PDF written by reportlab is one. Such a file is stored correctly but comes out of a
+# fresh clone with CR bytes inserted, and is then unreadable.
+# Marking the types below as binary turns that conversion off for them, in both directions.
+
+# Documents
+*.pdf           binary
+*.docx          binary
+*.pptx          binary
+*.xlsx          binary
+
+# Archives and packages
+*.zip           binary
+*.unitypackage  binary
+*.dll           binary
+
+# Pictures
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.psd           binary
+*.ico           binary
+
+# Sound
+*.wav           binary
+*.mp3           binary
+*.ogg           binary
+
+# Fonts
+*.ttf           binary
+*.otf           binary
