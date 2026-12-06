@@ -146,5 +146,6 @@ MonoBehaviour:
     under the rising water could not be selected, which made a Word Search round
     unwinnable. The crossword squares now have a dark frame, because white squares
     on the cream card were invisible. Four Survival badges added, one for each category
-    plus one for winning a round in all three (ten Survival badges, 25 in all). Not
-    yet in a build - the live itch.io upload predates all of it.'
+    plus one for winning a round in all three (ten Survival badges, 25 in all). Built
+    for the browser on 6 December 2026 (Builds/Lakbay-Salita-WebGL-itch.zip, 80 scenes,
+    27.5 MB) and checked on a local server; still to be uploaded to itch.io.'
